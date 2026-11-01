@@ -12,10 +12,11 @@ export type Purpose = "talk" | "activity";
 export type Initiator = "me" | "them";
 export const INITIATORS: readonly Initiator[] = ["me", "them"];
 
-/** What every kind has: the day, the time of day when it is known (records made before times were kept have none), and who started it. */
+/** What every kind has: the day, the time of day when it is known (records made before times were kept have none), whether it was one on one or in company, and who started it. */
 interface Moment {
 	readonly date: LocalDate;
 	readonly time?: LocalTime;
+	readonly company: Company;
 	/** Who started it, when that was marked; marking it is optional. */
 	readonly initiated?: Initiator;
 }
@@ -23,7 +24,7 @@ interface Moment {
 export type Interaction =
 	| (Moment & { readonly kind: "text" })
 	| (Moment & { readonly kind: "call"; readonly purpose: Purpose })
-	| (Moment & { readonly kind: "meeting"; readonly company: Company; readonly length: Length });
+	| (Moment & { readonly kind: "meeting"; readonly length: Length });
 
 export type Qualifier = Company | Length | Purpose;
 
@@ -43,19 +44,16 @@ export const DEFAULT_LABELS: Labels = {
 };
 
 export function sameInteraction(a: Interaction, b: Interaction): boolean {
-	if (!a.date.equals(b.date) || a.kind !== b.kind || !sameTime(a.time, b.time) || a.initiated !== b.initiated) return false;
+	if (!a.date.equals(b.date) || a.kind !== b.kind || !sameTime(a.time, b.time) || a.company !== b.company || a.initiated !== b.initiated) return false;
 	if (a.kind === "call" && b.kind === "call") return a.purpose === b.purpose;
-	if (a.kind === "meeting" && b.kind === "meeting") return a.company === b.company && a.length === b.length;
+	if (a.kind === "meeting" && b.kind === "meeting") return a.length === b.length;
 	return true;
 }
 
-/** The kind, then the qualifiers that are not the usual ones, all in one line: "Meeting, in company, whole day". */
+/** The kind, the company, then the qualifiers that are not the usual ones, all in one line: "Meeting, in company, whole day". */
 export function describe(interaction: Interaction, labels: Labels): string {
-	const parts = [labels[interaction.kind]];
-	if (interaction.kind === "meeting") {
-		parts.push(labels[interaction.company].toLowerCase());
-		if (interaction.length === "whole_day") parts.push(labels.whole_day.toLowerCase());
-	}
+	const parts = [labels[interaction.kind], labels[interaction.company].toLowerCase()];
+	if (interaction.kind === "meeting" && interaction.length === "whole_day") parts.push(labels.whole_day.toLowerCase());
 	if (interaction.kind === "call" && interaction.purpose === "activity") parts.push(labels.activity.toLowerCase());
 	return parts.join(", ");
 }

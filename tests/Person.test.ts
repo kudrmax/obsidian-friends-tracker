@@ -5,8 +5,8 @@ import { Person } from "../src/domain/Person";
 import { d } from "./support/dates";
 
 const today = d("2026-10-26");
-const call = (date: string): Interaction => ({ date: d(date), kind: "call", purpose: "talk" });
-const text = (date: string): Interaction => ({ date: d(date), kind: "text" });
+const call = (date: string): Interaction => ({ date: d(date), kind: "call", company: "one_on_one", purpose: "talk" });
+const text = (date: string): Interaction => ({ date: d(date), kind: "text", company: "one_on_one" });
 
 describe("Person", () => {
 	it("needs a name a file can carry", () => {

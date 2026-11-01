@@ -8,8 +8,8 @@ import { d } from "./support/dates";
 const sample: Frontmatter = {
 	interactions: [
 		{ date: "2026-10-24", kind: "meeting", company: "group", length: "whole_day" },
-		{ date: "2026-10-24", kind: "call", purpose: "activity" },
-		{ date: "2026-10-21", kind: "text" },
+		{ date: "2026-10-24", kind: "call", company: "one_on_one", purpose: "activity" },
+		{ date: "2026-10-21", kind: "text", company: "one_on_one" },
 	],
 };
 
@@ -25,50 +25,57 @@ describe("decodePerson", () => {
 		expect(person.name).toBe("Misha");
 		expect(person.interactions()).toEqual<Interaction[]>([
 			{ date: d("2026-10-24"), kind: "meeting", company: "group", length: "whole_day" },
-			{ date: d("2026-10-24"), kind: "call", purpose: "activity" },
-			{ date: d("2026-10-21"), kind: "text" },
+			{ date: d("2026-10-24"), kind: "call", company: "one_on_one", purpose: "activity" },
+			{ date: d("2026-10-21"), kind: "text", company: "one_on_one" },
 		]);
 	});
 
 	it("refuses a record that leaves a qualifier out instead of guessing it", () => {
 		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "meeting", company: "one_on_one" }] })).toThrow(/length: missing/);
 		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "meeting", length: "some_time" }] })).toThrow(/company: missing/);
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-23", kind: "call" }] })).toThrow(/purpose: missing/);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-23", kind: "call", company: "one_on_one" }] })).toThrow(/purpose: missing/);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-23", kind: "call", purpose: "talk" }] })).toThrow(/company: missing on a call/);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-23", kind: "text" }] })).toThrow(/company: missing on a text/);
+	});
+
+	it("reads the company of every kind", () => {
+		const person = decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "group" }, { date: "2026-10-23", kind: "call", company: "group", purpose: "talk" }] });
+		expect(person.interactions().map((i) => i.company)).toEqual(["group", "group"]);
 	});
 
 	it("reads the time of day when a record has one, and leaves it unknown when it hasn't", () => {
-		const person = decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", time: "18:40" }, { date: "2026-10-23", kind: "text" }] });
+		const person = decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", time: "18:40" }, { date: "2026-10-23", kind: "text", company: "one_on_one" }] });
 		expect(String(person.interactions()[0].time)).toBe("18:40");
 		expect(person.interactions()[1].time).toBeUndefined();
 	});
 
 	it("reads who started when it is marked, and leaves it unmarked when it isn't", () => {
-		const person = decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "meeting", company: "group", length: "some_time", initiated: "them" }, { date: "2026-10-23", kind: "text" }] });
+		const person = decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "meeting", company: "group", length: "some_time", initiated: "them" }, { date: "2026-10-23", kind: "text", company: "one_on_one" }] });
 		expect(person.interactions()[0].initiated).toBe("them");
 		expect(person.interactions()[1].initiated).toBeUndefined();
 		expect(person.extras()[0]).toEqual({});
 	});
 
 	it("refuses a who-started value it doesn't know", () => {
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", initiated: "both" }] })).toThrow(/initiated: unknown value "both"/);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", initiated: "both" }] })).toThrow(/initiated: unknown value "both"/);
 	});
 
 	it("refuses a time it can't read", () => {
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", time: "6pm" }] })).toThrow(/time: invalid/);
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", time: 1120 }] })).toThrow(PersonDecodeError);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", time: "6pm" }] })).toThrow(/time: invalid/);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", time: 1120 }] })).toThrow(PersonDecodeError);
 	});
 
 	it("reads a date the metadata cache turned into a Date", () => {
-		const person = decodePerson("Misha", { interactions: [{ date: new Date(Date.UTC(2026, 9, 24)), kind: "text" }] });
+		const person = decodePerson("Misha", { interactions: [{ date: new Date(Date.UTC(2026, 9, 24)), kind: "text", company: "one_on_one" }] });
 		expect(String(person.interactions()[0].date)).toBe("2026-10-24");
 	});
 
 	it("sorts what it reads by date, newest first, keeping the order within a day", () => {
 		const person = decodePerson("Misha", {
 			interactions: [
-				{ date: "2026-10-21", kind: "text" },
-				{ date: "2026-10-24", kind: "text" },
-				{ date: "2026-10-24", kind: "call", purpose: "talk" },
+				{ date: "2026-10-21", kind: "text", company: "one_on_one" },
+				{ date: "2026-10-24", kind: "text", company: "one_on_one" },
+				{ date: "2026-10-24", kind: "call", company: "one_on_one", purpose: "talk" },
 			],
 		});
 		expect(person.interactions().map((i) => `${i.date} ${i.kind}`)).toEqual(["2026-10-24 text", "2026-10-24 call", "2026-10-21 text"]);
@@ -80,8 +87,8 @@ describe("decodePerson", () => {
 
 	it("refuses what it can't read, naming the problem", () => {
 		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "hug" }] })).toThrow(/hug/);
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-13-40", kind: "text" }] })).toThrow(PersonDecodeError);
-		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "group" }] })).toThrow(PersonDecodeError);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-13-40", kind: "text", company: "one_on_one" }] })).toThrow(PersonDecodeError);
+		expect(() => decodePerson("Misha", { interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", length: "whole_day" }] })).toThrow(PersonDecodeError);
 		expect(() => decodePerson("Misha", { interactions: "yes" })).toThrow(PersonDecodeError);
 	});
 });
@@ -93,30 +100,30 @@ describe("encodePerson", () => {
 
 	it("spells out every qualifier, the usual ones too", () => {
 		const out: Frontmatter = {};
-		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "meeting", company: "one_on_one", length: "some_time" }, { date: d("2026-10-23"), kind: "call", purpose: "talk" }] }), out);
+		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "meeting", company: "one_on_one", length: "some_time" }, { date: d("2026-10-23"), kind: "call", company: "one_on_one", purpose: "talk" }] }), out);
 		expect(out.interactions).toEqual([
 			{ date: "2026-10-24", kind: "meeting", company: "one_on_one", length: "some_time" },
-			{ date: "2026-10-23", kind: "call", purpose: "talk" },
+			{ date: "2026-10-23", kind: "call", company: "one_on_one", purpose: "talk" },
 		]);
 	});
 
 	it("writes the time as HH:MM text and leaves it out when there is none", () => {
 		const out: Frontmatter = {};
-		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "text", time: LocalTime.of(18, 40) }, { date: d("2026-10-23"), kind: "text" }] }), out);
-		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", time: "18:40" }, { date: "2026-10-23", kind: "text" }]);
+		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "text", company: "one_on_one", time: LocalTime.of(18, 40) }, { date: d("2026-10-23"), kind: "text", company: "one_on_one" }] }), out);
+		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", company: "one_on_one", time: "18:40" }, { date: "2026-10-23", kind: "text", company: "one_on_one" }]);
 	});
 
 	it("writes who started after the qualifiers, and leaves it out when it isn't marked", () => {
 		const out: Frontmatter = {};
-		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "call", purpose: "talk", initiated: "me" }, { date: d("2026-10-23"), kind: "text" }] }), out);
-		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "call", purpose: "talk", initiated: "me" }, { date: "2026-10-23", kind: "text" }]);
-		expect(Object.keys((out.interactions as Frontmatter[])[0])).toEqual(["date", "kind", "purpose", "initiated"]);
+		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "call", company: "one_on_one", purpose: "talk", initiated: "me" }, { date: d("2026-10-23"), kind: "text", company: "one_on_one" }] }), out);
+		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "call", company: "one_on_one", purpose: "talk", initiated: "me" }, { date: "2026-10-23", kind: "text", company: "one_on_one" }]);
+		expect(Object.keys((out.interactions as Frontmatter[])[0])).toEqual(["date", "kind", "company", "purpose", "initiated"]);
 	});
 
 	it("keeps unknown fields of an interaction and unknown keys of the note", () => {
-		const out = roundTrip({ tags: ["friend"], interactions: [{ date: "2026-10-24", kind: "text", mood: "good" }] });
+		const out = roundTrip({ tags: ["friend"], interactions: [{ date: "2026-10-24", kind: "text", company: "one_on_one", mood: "good" }] });
 		expect(out.tags).toEqual(["friend"]);
-		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", mood: "good" }]);
+		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", company: "one_on_one", mood: "good" }]);
 	});
 
 	it("removes the property when there are no interactions", () => {
@@ -136,15 +143,15 @@ describe("encodePerson", () => {
 	it("writes who started under the names from the settings", () => {
 		const keys = { ...DEFAULT_PROPERTY_NAMES, initiated: "who", initiators: { me: "я", them: "он" } };
 		const out: Frontmatter = {};
-		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "text", initiated: "them" }] }), out, keys);
-		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", who: "он" }]);
+		encodePerson(Person.restore({ name: "Misha", interactions: [{ date: d("2026-10-24"), kind: "text", company: "one_on_one", initiated: "them" }] }), out, keys);
+		expect(out.interactions).toEqual([{ date: "2026-10-24", kind: "text", company: "one_on_one", who: "он" }]);
 		expect(decodePerson("Misha", out, keys).interactions()[0].initiated).toBe("them");
 	});
 });
 
 describe("the target", () => {
-	const text = { date: "2026-10-24", kind: "text" };
-	const later: Interaction = { date: d("2026-10-25"), kind: "text" };
+	const text = { date: "2026-10-24", kind: "text", company: "one_on_one" };
+	const later: Interaction = { date: d("2026-10-25"), kind: "text", company: "one_on_one" };
 
 	it("reads the target and the heads-up", () => {
 		expect(decodePerson("Misha", { contact_every: 14, heads_up: false }).target()).toEqual({ every: 14, headsUp: false });

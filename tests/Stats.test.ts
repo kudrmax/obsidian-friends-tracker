@@ -10,8 +10,8 @@ const ago = (days: number): LocalDate => today.addDays(-days);
 
 function one(date: LocalDate, kind: Kind = "call", wholeDay = false): Interaction {
 	if (kind === "meeting") return { date, kind, company: "one_on_one", length: wholeDay ? "whole_day" : "some_time" };
-	if (kind === "call") return { date, kind, purpose: "talk" };
-	return { date, kind };
+	if (kind === "call") return { date, kind, company: "one_on_one", purpose: "talk" };
+	return { date, kind, company: "one_on_one" };
 }
 
 /** A person with one call on each of these days ago. */
@@ -44,7 +44,7 @@ describe("usualGap", () => {
 
 describe("countKinds", () => {
 	it("counts whole days apart from meetings, and calls whatever they were for", () => {
-		const activity: Interaction = { date: today, kind: "call", purpose: "activity" };
+		const activity: Interaction = { date: today, kind: "call", company: "one_on_one", purpose: "activity" };
 		expect(countKinds([one(today, "meeting", true), one(today, "meeting"), one(today), activity, one(today, "text")])).toEqual({ text: 1, call: 2, meeting: 1, wholeDay: 1 });
 		expect(countKinds([])).toEqual({ text: 0, call: 0, meeting: 0, wholeDay: 0 });
 	});
@@ -128,7 +128,7 @@ describe("mostOften", () => {
 
 /** A call this many days ago, started by `initiated` when it is marked. */
 function started(days: number, initiated?: Initiator): Interaction {
-	return { date: ago(days), kind: "call", purpose: "talk", ...(initiated ? { initiated } : {}) };
+	return { date: ago(days), kind: "call", company: "one_on_one", purpose: "talk", ...(initiated ? { initiated } : {}) };
 }
 
 describe("initiative", () => {
