@@ -26,9 +26,8 @@ export function pagesShown(shown: FeedDay[], today: LocalDate): number {
 /** What a row of the feed is, in words that stay the same across redraws: the person, the moment and the how. */
 export function rowKey(row: FeedRow): string {
 	const interaction = row.interaction;
-	const how =
-		interaction.kind === "call" ? [interaction.purpose] : interaction.kind === "meeting" ? [interaction.company, interaction.length] : [];
-	return [row.path, String(interaction.date), interaction.time ? String(interaction.time) : "", interaction.kind, ...how].join("|");
+	const how = interaction.kind === "call" ? [interaction.purpose] : interaction.kind === "meeting" ? [interaction.length] : [];
+	return [row.path, String(interaction.date), interaction.time ? String(interaction.time) : "", interaction.kind, interaction.company, ...how].join("|");
 }
 
 /** The keys of a day's rows; two same rows on a day are told apart by their order. */

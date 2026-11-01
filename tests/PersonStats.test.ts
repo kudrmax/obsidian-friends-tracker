@@ -11,8 +11,8 @@ const ago = (days: number): LocalDate => today.addDays(-days);
 function one(days: number, kind: Kind = "call"): Interaction {
 	const date = ago(days);
 	if (kind === "meeting") return { date, kind, company: "one_on_one", length: "some_time" };
-	if (kind === "call") return { date, kind, purpose: "talk" };
-	return { date, kind };
+	if (kind === "call") return { date, kind, company: "one_on_one", purpose: "talk" };
+	return { date, kind, company: "one_on_one" };
 }
 
 const stats = (...interactions: Interaction[]) =>

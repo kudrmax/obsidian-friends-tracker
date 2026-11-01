@@ -16,16 +16,18 @@ export interface HowPerson {
 	readonly name: string;
 }
 
-/** The forks the How screen asks, for a state: the kind, then what the kind needs, then who started it. */
+/** The forks the How screen asks, for a state: the kind, the company, then what the kind needs, then who started it. */
 export function renderForks(parent: HTMLElement, state: HowState, labels: Labels, personName: string, onChange: (next: HowState) => void, arrivals?: Arrivals): void {
 	forkRow<Kind>(parent, "How", KINDS.map((kind) => ({ value: kind, text: labels[kind], icon: KIND_ICONS[kind] })), state.kind, (kind) => onChange(withKind(state, kind)), arrivals);
+	if (state.kind) {
+		const companies: Company[] = ["one_on_one", "group"];
+		forkRow<Company>(parent, "Company", companies.map((value) => ({ value, text: labels[value], icon: QUALIFIER_ICONS[value] })), state.company, (company) => onChange({ ...state, company }), arrivals);
+	}
 	if (state.kind === "call") {
 		const purposes: Purpose[] = ["talk", "activity"];
 		forkRow<Purpose>(parent, "What for", purposes.map((value) => ({ value, text: labels[value], icon: QUALIFIER_ICONS[value] })), state.purpose, (purpose) => onChange({ ...state, purpose }), arrivals);
 	}
 	if (state.kind === "meeting") {
-		const companies: Company[] = ["one_on_one", "group"];
-		forkRow<Company>(parent, "Company", companies.map((value) => ({ value, text: labels[value], icon: QUALIFIER_ICONS[value] })), state.company, (company) => onChange({ ...state, company }), arrivals);
 		const lengths: Length[] = ["some_time", "whole_day"];
 		forkRow<Length>(parent, "Length", lengths.map((value) => ({ value, text: labels[value], icon: QUALIFIER_ICONS[value] })), state.length, (length) => onChange({ ...state, length }), arrivals);
 	}

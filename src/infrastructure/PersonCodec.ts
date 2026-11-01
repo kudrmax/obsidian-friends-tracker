@@ -97,10 +97,8 @@ function writeInteraction(interaction: Interaction, keys: PropertyNames): Frontm
 	const out: Frontmatter = { [keys.date]: interaction.date.toString() };
 	if (interaction.time) out[keys.time] = interaction.time.toString();
 	out[keys.kind] = keys.kinds[interaction.kind];
-	if (interaction.kind === "meeting") {
-		out[keys.company] = keys.companies[interaction.company];
-		out[keys.length] = keys.lengths[interaction.length];
-	}
+	out[keys.company] = keys.companies[interaction.company];
+	if (interaction.kind === "meeting") out[keys.length] = keys.lengths[interaction.length];
 	if (interaction.kind === "call") out[keys.purpose] = keys.purposes[interaction.purpose];
 	if (interaction.initiated) out[keys.initiated] = keys.initiators[interaction.initiated];
 	return out;
@@ -115,7 +113,6 @@ function readInteraction(item: unknown, keys: PropertyNames): { interaction: Int
 	/* Who started it is the one optional mark: a record without it is simply not marked. */
 	const initiated = readValue<Initiator>(item[keys.initiated], keys.initiators, keys.initiated);
 	const own = new Set([keys.date, keys.time, keys.kind, keys.initiated]);
-	const moment = { date, ...(time ? { time } : {}), ...(initiated ? { initiated } : {}) };
 	/* A qualifier is spelled out every time: a record that leaves one out says nothing, and is not guessed at. */
 	const qualifier = <T extends string>(key: string, values: Readonly<Record<T, string>>): T => {
 		own.add(key);
@@ -126,16 +123,15 @@ function readInteraction(item: unknown, keys: PropertyNames): { interaction: Int
 	const stray = (key: string): void => {
 		if (item[key] !== undefined) throw new PersonDecodeError(`${key}: not for a ${keys.kinds[kind]}`);
 	};
+	const moment = { date, ...(time ? { time } : {}), company: qualifier<Company>(keys.company, keys.companies), ...(initiated ? { initiated } : {}) };
 	let interaction: Interaction;
 	if (kind === "meeting") {
 		stray(keys.purpose);
-		interaction = { ...moment, kind, company: qualifier<Company>(keys.company, keys.companies), length: qualifier<Length>(keys.length, keys.lengths) };
+		interaction = { ...moment, kind, length: qualifier<Length>(keys.length, keys.lengths) };
 	} else if (kind === "call") {
-		stray(keys.company);
 		stray(keys.length);
 		interaction = { ...moment, kind, purpose: qualifier<Purpose>(keys.purpose, keys.purposes) };
 	} else {
-		stray(keys.company);
 		stray(keys.length);
 		stray(keys.purpose);
 		interaction = { ...moment, kind };

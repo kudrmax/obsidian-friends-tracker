@@ -17,7 +17,7 @@ This document wins over `docs/superpowers/specs/2026-10-26-people-tracker-design
 
 - Title "People" (30 px bold). Two round buttons (56 px) bottom-right over a fade: the white "+" and, 12 px left of it, a quiet grey one with the stats icon. The list scrolls under them.
 - Days are groups: "Today  Sun, 26 Oct" / "Friday  24 Oct" — day name 15 px semibold, date 13 px grey, 8 px apart, on one line. Groups are 12 px apart with a hairline above each but the first. Empty days don't appear.
-- Row: format icon in a circle (Meeting: accent-tinted circle with accent icon; Call and Text: grey circle, grey icon), the person's name, under it the format and its qualifiers as one grey line ("Meeting, one on one", "Call, shared activity", "Text"), the time of day in grey 13 px tabular figures, then a faint chevron (`MainTime.dc.html`, approved 2026-10-27). Within a day the rows go by time, latest first; a time before the day's start hour counts as the end of that day. Records without a time come last, by name. Two interactions with the same person the same day are two rows. Tap → Edit.
+- Row: format icon in a circle (Meeting: accent-tinted circle with accent icon; Call and Text: grey circle, grey icon), the person's name, under it the format and its qualifiers as one grey line ("Meeting, one on one", "Call, in company, shared activity", "Text, one on one"), the time of day in grey 13 px tabular figures, then a faint chevron (`MainTime.dc.html`, approved 2026-10-27). Within a day the rows go by time, latest first; a time before the day's start hour counts as the end of that day. Records without a time come last, by name. Two interactions with the same person the same day are two rows. Tap → Edit.
 - The "+" → Who.
 - Above the days, under the title: the Reach out block (`MainReach.dc.html`, decided 2026-10-29): only the people who are due. The first day under it gets the hairline every other day has.
 
@@ -34,9 +34,10 @@ This document wins over `docs/superpowers/specs/2026-10-26-people-tracker-design
 - Header: back arrow, title "New interaction" with the date and the time under it in grey 13 px, 12 px apart, each with its own small chevron ("Today ▾  18:40 ▾"; the date opens the date picker, the time opens the time picker: hours as a grid of round buttons, then minutes in fives; `EditTime.dc.html`, approved 2026-10-27). A new interaction starts with the current time. A record without a time shows "No time ▾". A round white ✓ on the right saves.
 - The person as a row: initial circle and name, nothing else.
 - Fork "How": Text · Call · Meeting, with icons (speech bubble, phone, two people).
+- Then, for every kind, fork "Company": One on one · In company, with a person and a group icon (decided 2026-11-01: a call or a text can be in company too, as a group call or a group chat). A required pick; it stays when the kind changes.
 - Text: nothing more.
 - Call: fork "What for": Talk · Shared activity.
-- Meeting: fork "Company": One on one · In company; then fork "Length": Some time · Whole day. Both are required picks.
+- Meeting: fork "Length": Some time · Whole day. A required pick.
 - Then, for every kind, fork "Who started" with a muted "optional" after the label: Me · <the person's name>, with an outgoing and an incoming arrow (`HowStarted.dc.html`, `HowStartedText.dc.html`, approved 2026-10-29). Nothing is picked by default, ✓ saves without it, and tapping the picked capsule unpicks it. Stored as `initiated: me | them`; a record without it is simply not marked.
 - ✓ records the interaction and returns to the feed.
 

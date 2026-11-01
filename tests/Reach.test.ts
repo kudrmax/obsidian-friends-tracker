@@ -6,7 +6,7 @@ import { d } from "./support/dates";
 
 const today = d("2026-10-26");
 const rule: ReachRule = { headsUpPercent: 20, headsUpForNew: true };
-const text = (days: number): Interaction => ({ date: today.addDays(-days), kind: "text" });
+const text = (days: number): Interaction => ({ date: today.addDays(-days), kind: "text", company: "one_on_one" });
 
 function person(name: string, target?: Target, days?: number): Person {
 	return Person.restore({ name, interactions: days === undefined ? [] : [text(days)], target });
