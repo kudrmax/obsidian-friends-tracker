@@ -324,6 +324,8 @@ body {
 /* The person's panel inside the note: Obsidian's Properties classes draw the rows; this is only what they don't have. */
 /* Obsidian's own rule for the panel in editing mode weighs five classes; these weigh six, so they win. */
 .workspace-leaf-content.ft-person-note .view-content .metadata-property.ft-own-property.ft-own-property, .workspace-leaf-content.ft-person-note .view-content .metadata-container.ft-only-own.ft-only-own { display: none; }
+/* With backlinks in the note Obsidian lays the editor out as a grid with a row per part; the person block takes the text row and pushes the text below the backlinks. */
+.workspace-leaf-content.ft-person-note .markdown-source-view.mod-cm6 .cm-sizer.has-backlinks { display: block; }
 .ft-person-panel .metadata-property.is-wide { flex-direction: column; align-items: stretch; }
 .ft-person-panel .metadata-property.is-wide .metadata-property-value { padding: var(--ft-space-4) var(--ft-space-12) var(--ft-space-12) var(--ft-property-inset); color: var(--ft-property-text); font-size: var(--ft-property-font); }
 .ft-person-panel .metadata-property.is-wide .metadata-property-key { width: auto; min-width: 0; }
